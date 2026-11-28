@@ -93,7 +93,7 @@ public class CitaPresencial extends Cita {
 
     public String obtenerInformacionDeCitaPresencial() {
         if (tieneConsultorioAsignado() && tieneEstablecimientoAsignado()) {
-            return "Establecimiento: " + establecimiento.getNombre() + ", Consultorio: " + consultorio;
+            return "Establecimiento: " + establecimiento.nombre() + ", Consultorio: " + consultorio;
         }
         return "No se ha asignado un establecimiento o consultorio para la cita presencial";
     }

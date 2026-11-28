@@ -2,13 +2,16 @@ package sv.gob.salud.CitasService.servicios;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 
 import sv.gob.salud.CitasService.dto.AgendarCitaSolicitud;
 import sv.gob.salud.CitasService.modelos.entidades.AgendaMedica;
+import sv.gob.salud.CitasService.modelos.entidades.CambioEstado;
 import sv.gob.salud.CitasService.modelos.entidades.Cita;
+import sv.gob.salud.CitasService.modelos.entidades.HuecoLibre;
 import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
 import sv.gob.salud.CitasService.modelos.enums.Modalidad;
 import sv.gob.salud.CitasService.modelos.enums.Prioridad;
@@ -17,7 +20,6 @@ import sv.gob.salud.CitasService.modelos.excepciones.CitaNoEncontradaException;
 import sv.gob.salud.CitasService.notificaciones.ObservadorCita;
 import sv.gob.salud.CitasService.repositorios.AgendaRepositorio;
 import sv.gob.salud.CitasService.repositorios.CitaRepositorio;
-import java.util.Comparator;
 
 /** Fabricación pura: orquesta casos de uso; las reglas de negocio siguen en el dominio. */
 @Service
@@ -47,6 +49,7 @@ public class CitaServicio implements OperacionesCita {
     }
 
     public Cita agendar(AgendarCitaSolicitud solicitud) {
+        solicitud.validar().obtenerOLanzar();
         AgendaMedica agenda = agendas.buscarAgendaPorId(solicitud.agendaId())
                 .orElseThrow(() -> new CitaNoEncontradaException("No existe la agenda " + solicitud.agendaId()));
         Long id = citas.siguienteId();
@@ -80,15 +83,21 @@ public class CitaServicio implements OperacionesCita {
         return aplicarTransicion(cita, EstadoCita.REPROGRAMADA);
     }
 
-    /**
-     * Sujeto del Observer: aplica la transición de estado a la cita y notifica a los observadores.
-     * Un solo lugar concentra "cambiar estado + avisar", así cada caso de uso es una línea y la
-     * máquina de estados ({@link EstadoCita}) rechaza las transiciones ilegales.
-     */
+    public List<CambioEstado> historialDeCita(Long id) {
+        return obtenerCita(id).historialDeEstados();
+    }
+
+    public List<HuecoLibre> huecosLibres(Long agendaId, int minutosMinimos) {
+        return agendas.buscarAgendaPorId(agendaId)
+                .orElseThrow(() -> new CitaNoEncontradaException("No existe la agenda " + agendaId))
+                .huecosLibres(minutosMinimos);
+    }
+
     private Cita cambiarEstado(Long id, EstadoCita nuevoEstado) {
         return aplicarTransicion(obtenerCita(id), nuevoEstado);
     }
 
+    /** Aplica la transición y notifica a los observadores en un solo lugar. */
     private Cita aplicarTransicion(Cita cita, EstadoCita nuevoEstado) {
         cita.cambiarEstadoCita(nuevoEstado);
         observadores.forEach(observador -> observador.alCambiarEstado(cita, nuevoEstado));
