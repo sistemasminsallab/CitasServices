@@ -1,8 +1,12 @@
 package sv.gob.salud.CitasService.modelos.entidades;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
@@ -63,6 +67,35 @@ public class AgendaMedica{
         CitaVirtual cita = new CitaVirtual(id, this, expediente, siguienteOrden(), EstadoCita.PROGRAMADA,
                 prioridad, tipo, null, fecha, inicio, fin, url, plataforma);
         return registrar(cita);
+    }
+
+      public synchronized List<HuecoLibre> huecosLibres(int minutosMinimos) {
+        if (minutosMinimos <= 0) {
+            throw new IllegalArgumentException("La duración mínima debe ser mayor que cero");
+        }
+        if (!activa || cuposDisponibles() == 0) {
+            return List.of();
+        }
+        List<Cita> activas = citas.stream()
+                .filter(cita -> !cita.estaCancelada() && cita.getFechaCita().equals(fecha))
+                .sorted(Comparator.comparing(Cita::getHoraInicio))
+                .toList();
+        List<HuecoLibre> huecos = new ArrayList<>();
+        LocalTime cursor = rangoHorario.horaInicio();                 // hasta dónde llega lo ocupado
+        for (Cita cita : activas) {
+            agregarSiCabe(huecos, cursor, cita.getHoraInicio(), minutosMinimos);
+            if (cita.getHoraFin().isAfter(cursor)) {
+                cursor = cita.getHoraFin();
+            }
+        }
+        agregarSiCabe(huecos, cursor, rangoHorario.horaFin(), minutosMinimos);
+        return List.copyOf(huecos);
+    }
+
+    private static void agregarSiCabe(List<HuecoLibre> huecos, LocalTime desde, LocalTime hasta, int minutosMinimos) {
+        if (desde.isBefore(hasta) && Duration.between(desde, hasta).toMinutes() >= minutosMinimos) {
+            huecos.add(new HuecoLibre(desde, hasta));
+        }
     }
 
     private int siguienteOrden() {

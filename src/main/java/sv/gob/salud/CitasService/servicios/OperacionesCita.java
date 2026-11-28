@@ -6,7 +6,9 @@ import java.util.List;
 
 import sv.gob.salud.CitasService.dto.AgendarCitaSolicitud;
 import sv.gob.salud.CitasService.modelos.entidades.AgendaMedica;
+import sv.gob.salud.CitasService.modelos.entidades.CambioEstado;
 import sv.gob.salud.CitasService.modelos.entidades.Cita;
+import sv.gob.salud.CitasService.modelos.entidades.HuecoLibre;
 import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
 
 /**
@@ -45,4 +47,8 @@ public interface OperacionesCita {
     int cuposDisponibles(Long agendaId);
 
     List<Cita> proximasCitas();
+
+    List<CambioEstado> historialDeCita(Long id);
+
+    List<HuecoLibre> huecosLibres(Long agendaId, int minutosMinimos);
 }
