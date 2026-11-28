@@ -1,8 +1,12 @@
 package sv.gob.salud.CitasService.modelos.entidades;
+
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Objects;
 
+import sv.gob.salud.CitasService.modelos.coleccion.Historial;
 import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
 import sv.gob.salud.CitasService.modelos.enums.Modalidad;
 import sv.gob.salud.CitasService.modelos.enums.Prioridad;
@@ -21,6 +25,9 @@ public abstract class Cita {
     private LocalDate fechaCita;
     private LocalTime horaInicio;
     private LocalTime horaFin;
+    private static final int CAPACIDAD_HISTORIAL = 20;
+    private final Historial<CambioEstado> historial = new Historial<>(CAPACIDAD_HISTORIAL);
+    
 
     public Cita(Long id, 
             AgendaMedica agendaMedica,
@@ -111,6 +118,11 @@ public abstract class Cita {
         return horaFin; 
     }
 
+    /** Copia del historial, del cambio más antiguo al más reciente: nadie puede alterar el original. */
+    public List<CambioEstado> historialDeEstados() {
+        return historial.elementos();
+    }
+    
     //metodos
     public void cambiarEstadoCita(EstadoCita nuevoEstado){
         if (nuevoEstado == null) {
@@ -123,6 +135,7 @@ public abstract class Cita {
                     "Transición inválida: no se puede pasar de " + estadoCita + " a " + nuevoEstado);
         }
 
+        historial.accept(new CambioEstado(estadoCita, nuevoEstado, LocalDateTime.now()));
         this.estadoCita = nuevoEstado;
     }
 
