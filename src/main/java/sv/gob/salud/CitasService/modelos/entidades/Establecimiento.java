@@ -1,33 +1,21 @@
 package sv.gob.salud.CitasService.modelos.entidades;
 
-import java.time.LocalTime;
-import java.util.List;
+import java.util.Objects;
 
-import sv.gob.salud.CitasService.modelos.enums.EstadoEstablecimiento;
-import sv.gob.salud.CitasService.modelos.enums.TipoEstablecimiento;
+import sv.gob.salud.CitasService.modelos.validacion.Validaciones;
 
-public class Establecimiento {
-    private Long id;
-    private String codigo;
-    private String nombre;
-    private String direccion;
-    private String correo;
-    private String telefono;
-    private TipoEstablecimiento tipo;
-    private EstadoEstablecimiento estado;
-    private List<Especialidad> especialidades;
-    private LocalTime inicioAtencion;
-    private LocalTime finAtencion;
+/**
+ * Objeto de valor: una unidad de atención. Es un {@code record}: campos finales, validada al crearse
+ * e igual por contenido. Los campos que nunca se usaron (correo, teléfono, horarios) se quitaron:
+ * se agregan cuando haya un caso de uso que los necesite.
+ */
+public record Establecimiento(Long id, String codigo, String nombre, String direccion) {
 
-    public Establecimiento(Long id, String codigo, String nombre, String direccion) {
-        this.id = id;
-        this.codigo = codigo;
-        this.nombre = nombre;
-        this.direccion = direccion;
+    /** Constructor compacto: valida y limpia antes de asignar los campos. */
+    public Establecimiento {
+        Objects.requireNonNull(id, "El id del establecimiento es obligatorio");
+        codigo = Validaciones.textoObligatorio(codigo, "El código del establecimiento es obligatorio");
+        nombre = Validaciones.textoObligatorio(nombre, "El nombre del establecimiento es obligatorio");
+        direccion = Validaciones.textoOpcional(direccion);
     }
-
-    public Long getId() { return id; }
-    public String getCodigo() { return codigo; }
-    public String getNombre() { return nombre; }
-    public String getDireccion() { return direccion; }
 }
