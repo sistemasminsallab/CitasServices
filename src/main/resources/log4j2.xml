@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Formato de cada línea: fecha hora NIVEL [clase] mensaje -->
+<Configuration status="WARN">
+    <Appenders>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss} %p [%c{1}] %m%n"/>
+        </Console>
+        <!-- Además de la consola, todo se guarda en logs/citas-services.log (se agrega al final) -->
+        <File name="File" fileName="logs/citas-services.log" append="true">
+            <PatternLayout charset="UTF-8" pattern="%d{yyyy-MM-dd HH:mm:ss} %p [%c{1}] %m%n"/>
+        </File>
+    </Appenders>
+    <Loggers>
+        <!-- Nuestro código: el nivel se cambia con la variable de entorno APP_LOG_LEVEL (DEBUG si no existe) -->
+        <Logger name="sv.gob.salud.CitasService" level="${env:APP_LOG_LEVEL:-DEBUG}"/>
+        <!-- Todo lo demás (Spring, Tomcat): solo INFO o más grave -->
+        <Root level="INFO">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="File"/>
+        </Root>
+    </Loggers>
+</Configuration>

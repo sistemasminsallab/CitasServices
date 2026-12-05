@@ -8,12 +8,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import sv.gob.salud.CitasService.dto.AgendaRespuesta;
 import sv.gob.salud.CitasService.dto.AgendarCitaSolicitud;
 import sv.gob.salud.CitasService.dto.CitaRespuesta;
+import sv.gob.salud.CitasService.dto.Pagina;
+import sv.gob.salud.CitasService.modelos.entidades.Cita;
 import sv.gob.salud.CitasService.servicios.CitaServicio;
 
 /** Controlador: recibe, delega y responde. Cero reglas de negocio. */
@@ -29,6 +32,14 @@ public class CitaControlador {
     @GetMapping("/citas")
     public List<CitaRespuesta> listarCitas() {
         return servicio.listarCitas().stream().map(CitaRespuesta::de).toList();
+    }
+
+    @GetMapping("/citas/paginadas")
+    public Pagina<CitaRespuesta> listarCitasPaginadas(@RequestParam(defaultValue = "0") int pagina,
+                                                      @RequestParam(defaultValue = "10") int tamanio) {
+        Pagina<Cita> resultado = servicio.listarCitasPaginadas(pagina, tamanio);
+        return new Pagina<>(resultado.contenido().stream().map(CitaRespuesta::de).toList(),
+                resultado.pagina(), resultado.tamanio(), resultado.total());
     }
 
     @GetMapping("/citas/{id}")

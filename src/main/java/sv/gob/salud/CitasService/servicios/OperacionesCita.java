@@ -5,6 +5,7 @@ import java.time.LocalTime;
 import java.util.List;
 
 import sv.gob.salud.CitasService.dto.AgendarCitaSolicitud;
+import sv.gob.salud.CitasService.dto.Pagina;
 import sv.gob.salud.CitasService.modelos.entidades.AgendaMedica;
 import sv.gob.salud.CitasService.modelos.entidades.Cita;
 import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
@@ -20,6 +21,8 @@ import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
 public interface OperacionesCita {
 
     List<Cita> listarCitas();
+
+    Pagina<Cita> listarCitasPaginadas(int pagina, int tamanio);
 
     Cita obtenerCita(Long id);
 
