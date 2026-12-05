@@ -1,6 +1,8 @@
 package sv.gob.salud.CitasService.notificaciones;
 
 import org.springframework.stereotype.Component;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import sv.gob.salud.CitasService.modelos.entidades.Cita;
 import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
@@ -14,10 +16,10 @@ import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
  */
 @Component
 public class ObservadorCorreo implements ObservadorCita {
+    private static final Logger LOG = LogManager.getLogger(ObservadorCorreo.class);
 
     @Override
     public void alCambiarEstado(Cita cita, EstadoCita nuevoEstado) {
-        System.out.println("[correo] Cita " + cita.getId() + " cambió a " + nuevoEstado
-                + "; se notifica al paciente");
+        LOG.info("Cita {} cambió a {}; se notifica al paciente", cita.getId(), nuevoEstado);
     }
 }
