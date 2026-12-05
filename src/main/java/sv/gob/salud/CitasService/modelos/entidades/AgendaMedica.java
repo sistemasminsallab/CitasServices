@@ -2,7 +2,9 @@ package sv.gob.salud.CitasService.modelos.entidades;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
@@ -22,7 +24,8 @@ public class AgendaMedica{
     private RangoHorario rangoHorario;
     private int cupoMaximo;
     private boolean activa;
-    private final Set<Cita> citas = new HashSet<>();
+    /** Citas indexadas por id: buscar una cita es O(1) y se conserva el orden de agendado. */
+    private final Map<Long, Cita> citas = new LinkedHashMap<>();
 
     public AgendaMedica(Long id, Empleado medico, Especialidad especialidad, LocalDate fecha,
                         RangoHorario rangoHorario, int cupoMaximo, boolean activa) {
@@ -45,7 +48,10 @@ public class AgendaMedica{
     public RangoHorario getRangoHorario() { return rangoHorario; }
     public int getCupoMaximo() { return cupoMaximo; }
     public boolean isActiva() { return activa; }
-    public synchronized Set<Cita> getCitas() { return Set.copyOf(citas); }
+    public synchronized Set<Cita> getCitas() { return Set.copyOf(citas.values()); }
+
+    /** Busca una cita de esta agenda por su id, sin recorrer las demás. */
+    public synchronized Optional<Cita> buscarCita(Long id) { return Optional.ofNullable(citas.get(id)); }
 
     public synchronized int cuposDisponibles() {
         return cupoMaximo - citas.size();
@@ -80,10 +86,10 @@ public class AgendaMedica{
         if (!rangoHorario.contiene(cita.getHoraInicio()) || !rangoHorario.contiene(cita.getHoraFin())) {
             throw new CitaNoDisponibleException("La cita queda fuera del horario de la agenda");
         }
-        if (citas.stream().anyMatch(cita::seSolapaCon)) {
+        if (citas.values().stream().anyMatch(cita::seSolapaCon)) {
             throw new CitaNoDisponibleException("La cita se solapa con otra ya agendada");
         }
-        if (!citas.add(cita)) {
+        if (citas.putIfAbsent(cita.getId(), cita) != null) {
             throw new CitaNoDisponibleException("Ya existe una cita con el id " + cita.getId());
         }
         return cita;
