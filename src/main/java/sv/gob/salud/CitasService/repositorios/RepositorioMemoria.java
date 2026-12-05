@@ -1,8 +1,14 @@
 package sv.gob.salud.CitasService.repositorios;
 
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Repository;
 
@@ -16,10 +22,18 @@ import sv.gob.salud.CitasService.modelos.entidades.Cita;
 @Repository
 public class RepositorioMemoria implements CitaRepositorio, AgendaRepositorio {
     private final List<AgendaMedica> agendas;
+    /** Índice por id: buscar una agenda es O(1) en vez de recorrer la lista. */
+    private final Map<Long, AgendaMedica> agendasPorId;
+    /** Índice ordenado por fecha: buscar un día es O(log n) y un rango no recorre todas las agendas. */
+    private final NavigableMap<LocalDate, List<AgendaMedica>> agendasPorFecha;
     private final AtomicLong secuencia = new AtomicLong(100);
 
     public RepositorioMemoria(List<AgendaMedica> agendas) {
         this.agendas = agendas;
+        this.agendasPorId = agendas.stream().collect(Collectors.toMap(
+                AgendaMedica::getId, agenda -> agenda, (primera, repetida) -> primera, LinkedHashMap::new));
+        this.agendasPorFecha = agendas.stream().collect(Collectors.groupingBy(
+                AgendaMedica::getFecha, TreeMap::new, Collectors.toList()));
     }
 
     @Override
@@ -29,7 +43,21 @@ public class RepositorioMemoria implements CitaRepositorio, AgendaRepositorio {
 
     @Override
     public Optional<AgendaMedica> buscarAgendaPorId(Long id) {
-        return agendas.stream().filter(a -> a.getId().equals(id)).findFirst();
+        return Optional.ofNullable(agendasPorId.get(id));
+    }
+
+    @Override
+    public List<AgendaMedica> buscarAgendasPorFecha(LocalDate fecha) {
+        return List.copyOf(agendasPorFecha.getOrDefault(fecha, List.of()));
+    }
+
+    @Override
+    public List<AgendaMedica> buscarAgendasEntre(LocalDate desde, LocalDate hasta) {
+        if (desde.isAfter(hasta)) {
+            throw new IllegalArgumentException("El rango de fechas está invertido");
+        }
+        return agendasPorFecha.subMap(desde, true, hasta, true).values().stream()
+                .flatMap(List::stream).toList();
     }
 
     @Override
@@ -40,7 +68,8 @@ public class RepositorioMemoria implements CitaRepositorio, AgendaRepositorio {
 
     @Override
     public Optional<Cita> buscarCitaPorId(Long id) {
-        return buscarCitas().stream().filter(c -> c.getId().equals(id)).findFirst();
+        // Cada agenda tiene su índice por id: se pregunta a las agendas, no se arma ni se ordena la lista completa.
+        return agendas.stream().map(agenda -> agenda.buscarCita(id)).flatMap(Optional::stream).findFirst();
     }
 
     @Override

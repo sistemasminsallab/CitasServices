@@ -2,6 +2,7 @@ package sv.gob.salud.CitasService.servicios;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Comparator;
 import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
@@ -9,6 +10,7 @@ import org.apache.logging.log4j.Logger;
 import org.springframework.stereotype.Service;
 
 import sv.gob.salud.CitasService.dto.AgendarCitaSolicitud;
+import sv.gob.salud.CitasService.dto.Pagina;
 import sv.gob.salud.CitasService.modelos.entidades.AgendaMedica;
 import sv.gob.salud.CitasService.modelos.entidades.Cita;
 import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
@@ -19,7 +21,6 @@ import sv.gob.salud.CitasService.modelos.excepciones.CitaNoEncontradaException;
 import sv.gob.salud.CitasService.notificaciones.ObservadorCita;
 import sv.gob.salud.CitasService.repositorios.AgendaRepositorio;
 import sv.gob.salud.CitasService.repositorios.CitaRepositorio;
-import java.util.Comparator;
 
 /** Fabricación pura: orquesta casos de uso; las reglas de negocio siguen en el dominio. */
 @Service
@@ -92,22 +93,6 @@ public class CitaServicio implements OperacionesCita {
         return aplicarTransicion(cita, EstadoCita.REPROGRAMADA);
     }
 
-    /**
-     * Sujeto del Observer: aplica la transición de estado a la cita y notifica a los observadores.
-     * Un solo lugar concentra "cambiar estado + avisar", así cada caso de uso es una línea y la
-     * máquina de estados ({@link EstadoCita}) rechaza las transiciones ilegales.
-     */
-    private Cita cambiarEstado(Long id, EstadoCita nuevoEstado) {
-        return aplicarTransicion(obtenerCita(id), nuevoEstado);
-    }
-
-    private Cita aplicarTransicion(Cita cita, EstadoCita nuevoEstado) {
-        LOG.debug("Cita {}: transición {} -> {}", cita.getId(), cita.getEstadoCita(), nuevoEstado);
-        cita.cambiarEstadoCita(nuevoEstado);
-        observadores.forEach(observador -> observador.alCambiarEstado(cita, nuevoEstado));
-        return cita;
-    }
-
     // --- Consultas (solo lectura) ---
 
     public List<Cita> buscarPorEstado(EstadoCita estado) {
@@ -136,5 +121,36 @@ public class CitaServicio implements OperacionesCita {
                 .filter(cita -> !cita.getFechaCita().isBefore(hoy))
                 .sorted(Comparator.comparing(Cita::getFechaCita).thenComparing(Cita::getHoraInicio))
                 .toList();
+    }
+
+    public Pagina<Cita> listarCitasPaginadas(int pagina, int tamanio) {
+        Pagina<Cita> resultado = Pagina.de(citas.buscarCitas(), pagina, tamanio);
+        LOG.debug("Página {} (tamaño {}): {} citas de {} en total", pagina, tamanio,
+                resultado.contenido().size(), resultado.total());
+        return resultado;
+    }
+
+    public List<AgendaMedica> agendasDeFecha(LocalDate fecha) {
+        return agendas.buscarAgendasPorFecha(fecha);
+    }
+
+    public List<AgendaMedica> agendasEntre(LocalDate desde, LocalDate hasta) {
+        return agendas.buscarAgendasEntre(desde, hasta);
+    }
+
+    /**
+     * Sujeto del Observer: aplica la transición de estado a la cita y notifica a los observadores.
+     * Un solo lugar concentra "cambiar estado + avisar", así cada caso de uso es una línea y la
+     * máquina de estados ({@link EstadoCita}) rechaza las transiciones ilegales.
+     */
+    private Cita cambiarEstado(Long id, EstadoCita nuevoEstado) {
+        return aplicarTransicion(obtenerCita(id), nuevoEstado);
+    }
+
+    private Cita aplicarTransicion(Cita cita, EstadoCita nuevoEstado) {
+        LOG.debug("Cita {}: transición {} -> {}", cita.getId(), cita.getEstadoCita(), nuevoEstado);
+        cita.cambiarEstadoCita(nuevoEstado);
+        observadores.forEach(observador -> observador.alCambiarEstado(cita, nuevoEstado));
+        return cita;
     }
 }
