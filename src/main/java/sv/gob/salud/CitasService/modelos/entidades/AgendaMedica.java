@@ -1,8 +1,12 @@
 package sv.gob.salud.CitasService.modelos.entidades;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
@@ -45,24 +49,57 @@ public class AgendaMedica{
     public RangoHorario getRangoHorario() { return rangoHorario; }
     public int getCupoMaximo() { return cupoMaximo; }
     public boolean isActiva() { return activa; }
-    public Set<Cita> getCitas() { return Set.copyOf(citas); }
+    public synchronized Set<Cita> getCitas() { return Set.copyOf(citas); }
 
-    public int cuposDisponibles() {
+    public synchronized int cuposDisponibles() {
         return cupoMaximo - citas.size();
     }
 
-    public CitaPresencial agendarPresencial(Long id, Expediente expediente, Prioridad prioridad,
+    public synchronized CitaPresencial agendarPresencial(Long id, Expediente expediente, Prioridad prioridad,
             TipoCita tipo, LocalTime inicio, LocalTime fin, String consultorio, Establecimiento establecimiento) {
         CitaPresencial cita = new CitaPresencial(id, this, expediente, siguienteOrden(), EstadoCita.PROGRAMADA,
                 prioridad, tipo, null, fecha, inicio, fin, consultorio, establecimiento, null);
         return registrar(cita);
     }
 
-    public CitaVirtual agendarVirtual(Long id, Expediente expediente, Prioridad prioridad,
+    public synchronized CitaVirtual agendarVirtual(Long id, Expediente expediente, Prioridad prioridad,
             TipoCita tipo, LocalTime inicio, LocalTime fin, String url, String plataforma) {
         CitaVirtual cita = new CitaVirtual(id, this, expediente, siguienteOrden(), EstadoCita.PROGRAMADA,
                 prioridad, tipo, null, fecha, inicio, fin, url, plataforma);
         return registrar(cita);
+    }
+
+    /**
+     * Tramos de la jornada donde cabe una cita de al menos {@code minutosMinimos}. Las citas canceladas no
+     * ocupan hora. Una agenda inactiva o sin cupos no ofrece huecos: aunque haya horas libres, no se puede agendar.
+     */
+    public synchronized List<HuecoLibre> huecosLibres(int minutosMinimos) {
+        if (minutosMinimos <= 0) {
+            throw new IllegalArgumentException("La duración mínima debe ser mayor que cero");
+        }
+        if (!activa || cuposDisponibles() == 0) {
+            return List.of();
+        }
+        List<Cita> activas = citas.stream()
+                .filter(cita -> !cita.estaCancelada() && cita.getFechaCita().equals(fecha))
+                .sorted(Comparator.comparing(Cita::getHoraInicio))
+                .toList();
+        List<HuecoLibre> huecos = new ArrayList<>();
+        LocalTime cursor = rangoHorario.horaInicio();                 // hasta dónde llega lo ocupado
+        for (Cita cita : activas) {
+            agregarSiCabe(huecos, cursor, cita.getHoraInicio(), minutosMinimos);
+            if (cita.getHoraFin().isAfter(cursor)) {
+                cursor = cita.getHoraFin();
+            }
+        }
+        agregarSiCabe(huecos, cursor, rangoHorario.horaFin(), minutosMinimos);
+        return List.copyOf(huecos);
+    }
+
+    private static void agregarSiCabe(List<HuecoLibre> huecos, LocalTime desde, LocalTime hasta, int minutosMinimos) {
+        if (desde.isBefore(hasta) && Duration.between(desde, hasta).toMinutes() >= minutosMinimos) {
+            huecos.add(new HuecoLibre(desde, hasta));
+        }
     }
 
     private int siguienteOrden() {
@@ -83,7 +120,9 @@ public class AgendaMedica{
         if (citas.stream().anyMatch(cita::seSolapaCon)) {
             throw new CitaNoDisponibleException("La cita se solapa con otra ya agendada");
         }
-        citas.add(cita);
+        if (!citas.add(cita)) {
+            throw new CitaNoDisponibleException("Ya existe una cita con el id " + cita.getId());
+        }
         return cita;
     }
 }

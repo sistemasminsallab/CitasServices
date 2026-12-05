@@ -6,7 +6,9 @@ import java.util.List;
 
 import sv.gob.salud.CitasService.dto.AgendarCitaSolicitud;
 import sv.gob.salud.CitasService.modelos.entidades.AgendaMedica;
+import sv.gob.salud.CitasService.modelos.entidades.CambioEstado;
 import sv.gob.salud.CitasService.modelos.entidades.Cita;
+import sv.gob.salud.CitasService.modelos.entidades.HuecoLibre;
 import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
 import sv.gob.salud.CitasService.modelos.enums.Prioridad;
 import sv.gob.salud.CitasService.modelos.excepciones.CitaNoDisponibleException;
@@ -75,6 +77,10 @@ public interface OperacionesCita {
      * ordenadas cronológicamente por fecha y hora de inicio.
      */
     List<Cita> proximasCitas();
+
+    List<CambioEstado> historialDeCita(Long id);
+
+    List<HuecoLibre> huecosLibres(Long agendaId, int minutosMinimos);
 
     /**
      * Busca una cita por su id.
