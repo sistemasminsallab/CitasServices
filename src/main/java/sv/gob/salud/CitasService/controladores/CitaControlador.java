@@ -30,6 +30,7 @@ public class CitaControlador {
 
     @GetMapping("/citas")
     public List<CitaRespuesta> listarCitas() {
+        if (true) throw new IllegalStateException("fallo simulado");
         return servicio.listarCitas().stream().map(CitaRespuesta::de).toList();
     }
 

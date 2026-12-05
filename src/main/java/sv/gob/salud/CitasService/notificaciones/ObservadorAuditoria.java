@@ -4,6 +4,8 @@ import org.springframework.stereotype.Component;
 
 import sv.gob.salud.CitasService.modelos.entidades.Cita;
 import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Observador concreto: deja rastro de auditoría cuando la cita cambia de estado.
@@ -13,9 +15,10 @@ import sv.gob.salud.CitasService.modelos.enums.EstadoCita;
  */
 @Component
 public class ObservadorAuditoria implements ObservadorCita {
+    private static final Logger LOG = LogManager.getLogger(ObservadorAuditoria.class);
 
     @Override
     public void alCambiarEstado(Cita cita, EstadoCita nuevoEstado) {
-        System.out.println("[auditoría] Cita " + cita.getId() + " pasó a estado " + nuevoEstado);
+        LOG.info("Cita {} pasó a estado {}", cita.getId(), nuevoEstado);
     }
 }
